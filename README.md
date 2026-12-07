@@ -60,7 +60,7 @@ Files are split into two main folders during installation so only menu-facing ac
 
 | Category / Folder | Synopsis |
 | --- | --- |
-| `KK\AndroidADB` | Inspect installed Android apps (Third-Party and System) with common names and run batch ADB actions. |
+| `KK\Android` | Inspect installed Android apps (Third-Party, System, or Both) with common names and run batch ADB actions. |
 | `KK\Env Variables` | Inspect, append/prepend to, and deduplicate Windows User and System `PATH` environment variables. |
 | `KK\Ffmpeg` | Tabbed GUI converter for Music, Image, and Video files, plus subfolders of one-click presets. |
 | `KK\Ffmpeg\Audio` | One-click audio conversions (MP3 and FLAC) saved alongside the selected source files. |
@@ -70,11 +70,11 @@ Files are split into two main folders during installation so only menu-facing ac
 | `KK\PowerShell` | Persistent custom PowerShell directory variables (`cd $MyDir`) and OneCommander environment diagnostics. |
 | `KK\Terminal` | Interactive `.bat`/`.cmd`/`.ps1` execution and a Windows Terminal profile launcher. |
 
-### `KK\AndroidADB`
+### `KK\Android`
 
-*Inspect installed Android applications (Third-Party and System) with human-readable app labels and perform batch ADB package actions.*
+*Inspect installed Android applications (Third-Party, System, or Both) with human-readable app labels and perform batch ADB package actions.*
 
-- **`Get-AndroidInstalledAppsInfo.ps1`** — WinForms & `Out-GridView` utility that uses `adb.exe` and `aapt2.exe` to pull installed Third-Party and/or System packages from a connected Android device, resolve each package ID (e.g., `com.example.app`) to its human-readable common app name, and run batch actions on selected apps: **Uninstall**, **Save APKs to a selected folder**, **Clear Cache**, or **Clear Data**.
+- **`Get Installed Apps And Info.ps1`** — Dark-themed WinForms & `Out-GridView` utility (also supports `-NoGui` CLI automation) that uses `adb.exe` and `aapt2.exe` to enumerate Third-Party, System, or Both packages across device user profiles, stream manifests/resources for fast cached `aapt2 dump badging` common-name resolution (with an optional ADB-Only mode), and display results in a searchable, sortable, multi-select `ListBox`. Supports **Out-GridView**, **CSV/JSON export**, **Pull APK(s) / Split-APK bundles to a chosen folder**, **Install / Sideload APKs**, **Uninstall** (standard or `--user` system debloat with `-k` option), **Restore Uninstalled System Apps**, **Uninstall System Updates**, **Clear Cache / Trim Caches**, **Clear Data**, **Enable / Disable**, **Force Stop**, **Launch App**, **App Info on Phone**, **Permissions & `dumpsys` inspection**, and **Wireless ADB pair/connect**.
 - *(A shared WinForms ADB device serial / `IP:Port` selector helper is also included at `OC\SharedScripts\Get-ADBDevice.ps1`.)*
 
 ### `KK\Env Variables`

@@ -1,18 +1,4 @@
 #PWSH
-param(
-    [Parameter(Mandatory = $false)]
-    [string[]]$SelectedFiles
-)
-
-# FolderBrowserDialog requires an STA thread; pwsh.exe defaults to MTA unless -STA is specified.
-if ([System.Threading.Thread]::CurrentThread.GetApartmentState() -ne [System.Threading.ApartmentState]::STA) {
-    $pwshArgs = @('-STA', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath)
-    if ($PSBoundParameters.ContainsKey('SelectedFiles') -and $SelectedFiles) {
-        $pwshArgs += @('-SelectedFiles', ($SelectedFiles -join "`n"))
-    }
-    & (Get-Process -Id $PID).Path @pwshArgs
-    exit $LASTEXITCODE
-}
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -367,7 +353,8 @@ function Resolve-TabFfmpegArguments {
     param(
         [string]$Category,
         [PSCustomObject]$AudioControls,
-        [PSCustomObject]$ResizeControls
+        [PSCustomObject]$ResizeControls,
+        [string]$OutputFormat = ""
     )
 
     if ($Category -eq "Music") {
@@ -398,7 +385,17 @@ function Resolve-TabFfmpegArguments {
     }
 
     if ($Category -in @("Image", "Video")) {
+        $isGif = $OutputFormat.Trim().TrimStart('.') -ieq "gif"
+        $gifFilterSuffix = if ($isGif) { ":flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse" } else { "" }
+
         if (-not $ResizeControls.EnableResizeCheckBox.Checked) {
+            if ($isGif) {
+                return @{
+                    IsValid      = $true
+                    ErrorMessage = ""
+                    Arguments    = @("-vf", "`"scale=iw:ih${gifFilterSuffix}`"")
+                }
+            }
             return @{ IsValid = $true; ErrorMessage = ""; Arguments = @() }
         }
 
@@ -429,7 +426,7 @@ function Resolve-TabFfmpegArguments {
             return @{
                 IsValid      = $true
                 ErrorMessage = ""
-                Arguments    = @("-vf", "`"$scale`"")
+                Arguments    = @("-vf", "`"${scale}${gifFilterSuffix}`"")
             }
         }
 
@@ -458,7 +455,7 @@ function Resolve-TabFfmpegArguments {
         return @{
             IsValid      = $true
             ErrorMessage = ""
-            Arguments    = @("-vf", "`"scale=${w}:${h}`"")
+            Arguments    = @("-vf", "`"scale=${w}:${h}${gifFilterSuffix}`"")
         }
     }
 
@@ -618,15 +615,14 @@ $convertButton.Add_Click({
     }
 
     $activeCategory = $mediaTabControl.SelectedTab.Text
-    $outputFormat = $formatTextBoxes[$activeCategory].Text.Trim().TrimStart('.')
-    if ([string]::IsNullOrWhiteSpace($outputFormat)) {
-        [bool]$keepFormat = $true
-    }
+    $requestedFormat = $formatTextBoxes[$activeCategory].Text.Trim().TrimStart('.')
+    [bool]$keepFormat = [string]::IsNullOrWhiteSpace($requestedFormat)
 
     $resolved = Resolve-TabFfmpegArguments `
         -Category $activeCategory `
         -AudioControls $musicAudioControls `
-        -ResizeControls $resizeControlsByTab[$activeCategory]
+        -ResizeControls $resizeControlsByTab[$activeCategory] `
+        -OutputFormat $requestedFormat
     if (-not $resolved.IsValid) {
         [void][System.Windows.Forms.MessageBox]::Show($mainForm, $resolved.ErrorMessage, "Invalid Option", "OK", "Warning")
         return
@@ -635,11 +631,22 @@ $convertButton.Add_Click({
     foreach ($file in $SelectedFiles) {
         $curFilePath = $file.Trim()
         $curFileName = [System.IO.Path]::GetFileNameWithoutExtension($curFilePath)
-        if ($keepFormat) {
-            $outputFormat = [System.IO.Path]::GetExtension($curFilePath).TrimStart('.')
+        $outputFormat = if ($keepFormat) {
+            [System.IO.Path]::GetExtension($curFilePath).TrimStart('.')
+        } else {
+            $requestedFormat
+        }
+        $fileResolved = if ($keepFormat) {
+            Resolve-TabFfmpegArguments `
+                -Category $activeCategory `
+                -AudioControls $musicAudioControls `
+                -ResizeControls $resizeControlsByTab[$activeCategory] `
+                -OutputFormat $outputFormat
+        } else {
+            $resolved
         }
         $curOutputPath = Join-Path -Path $Script:OutputDirectory -ChildPath "$curFileName.$outputFormat"
-        $ffmpegArgs = @("-y", "-i", "`"$curFilePath`"") + $resolved.Arguments + @("`"$curOutputPath`"")
+        $ffmpegArgs = @("-y", "-i", "`"$curFilePath`"") + $fileResolved.Arguments + @("`"$curOutputPath`"")
         Start-Process -FilePath "ffmpeg.exe" -ArgumentList $ffmpegArgs -NoNewWindow -Wait
     }
 
