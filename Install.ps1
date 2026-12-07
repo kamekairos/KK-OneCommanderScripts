@@ -104,10 +104,9 @@ if ($UpdateTools -eq 0) {
     
     if ($adbCmd) {
         Write-Host -Object "ADB Detected on System PATH... Skipping ADB Install"
-        $testADB = $true
-        Copy-Item -Path $adbCmd.Path -Destination (Join-Path -Path $ToolsDir -ChildPath "adb.exe") -Force
+        $Script:testADB = $true
     } else {
-        $testADB = $false
+        $Script:testADB = $false
     }
 
     $aapt2Cmd = Get-Command -Name aapt2 -ErrorAction SilentlyContinue
@@ -119,10 +118,20 @@ if ($UpdateTools -eq 0) {
         $Script:testAapt2 = $false
     }
 
+    $FFmpegCmd = Get-Command -Name ffmpeg -ErrorAction SilentlyContinue
+    
+    if ($FFmpegCmd) {
+        Write-Host -Object "FFmpeg Detected on System PATH... Skipping Install"
+        $Script:testFFmpeg = $true
+    } else {
+        $Script:testFFmpeg = $false
+    }
+
+
     $UpdateToolsScript = Join-Path -Path $KKResourcePath -ChildPath "Update-Tools.ps1"
     
     if (Test-Path -Path $UpdateToolsScript) {
-        & $UpdateToolsScript -SkipADB $testADB -SkipAAPT2 $Script:testAapt2
+        & $UpdateToolsScript -SkipADB $false -SkipAAPT2 $false -SkipFFmpeg $false
     } else {
         Write-Warning -Message "Update-Tools.ps1 not found at: $UpdateToolsScript"
     }

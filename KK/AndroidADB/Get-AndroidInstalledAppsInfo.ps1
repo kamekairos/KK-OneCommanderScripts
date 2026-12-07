@@ -103,7 +103,7 @@ $buttonSB = {
     if (!($checkbox1.Checked) -and $checkbox2.Checked) {
         $Script:Args1 = "-d", "shell", "pm", "list", "packages", "-s", "-f"
     }
-    $NewLineSplitPackages = & "$PSScriptRoot\Tools\adb.exe" @Args1
+    $NewLineSplitPackages = & "$PSScriptRoot\..\..\KK\Tools\adb.exe" @Args1
     $ParsedADBPaths = @()
     $ParsedADBPackageNames = @()
     foreach ($line in $NewLineSplitPackages) {
