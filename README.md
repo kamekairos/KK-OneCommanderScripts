@@ -1,13 +1,13 @@
 # KK-OneCommanderScripts
 
-A collection of PowerShell scripts and GUI utilities for the dual-pane Windows file manager [OneCommander](https://www.onecommander.com/). This script pack adds interactive terminal/script execution (preventing hidden or auto-closing console windows), Windows `PATH` inspection and cleanup, FFmpeg batch media conversion and resizing (both a tabbed GUI and one-click presets), dual-pane file/folder helpers, persistent custom PowerShell directory variables, and Android/ADB support utilities.
+A collection of PowerShell scripts and GUI utilities for the dual-pane Windows file manager [OneCommander](https://www.onecommander.com/). This script pack adds interactive terminal/script execution (preventing hidden or auto-closing console windows), Windows `PATH` inspection and cleanup, FFmpeg batch media conversion and resizing (both a tabbed GUI and one-click presets), dual-pane file/folder helpers, persistent custom PowerShell directory variables, and Android/ADB app management.
 
 ## Repository Layout
 
 Files are split into two main folders during installation so only menu-facing actions appear inside OneCommander:
 
 - **`KK\`** → Installed to `<OneCommander>\UserResources\Scripts\KK`. Contains the categorized script folders that appear directly in OneCommander's **Scripts** menu.
-- **`OC\`** → Installed to `<OneCommander>\UserResources\KK`. Contains shared PowerShell functions (`Invoke-SharedFunctions.ps1`, `SharedScripts\`), persistent exported data (`Export\CusPSVars.xml`), downloaded external binaries/libraries (`Tools\`), and backend utilities kept out of the OneCommander menu.
+- **`OC\`** → Installed to `<OneCommander>\UserResources\KK`. Contains the tool updater (`Update-Tools.ps1`), shared helper dialogs (`SharedScripts\`), persistent exported data (`Export\CusPSVars.xml`), and auto-installed external tools/libraries (`Tools\`).
 
 ---
 
@@ -17,7 +17,7 @@ Files are split into two main folders during installation so only menu-facing ac
 - **OneCommander (v3+)** — **Must be running** during installation and updates so the scripts can locate your OneCommander directory automatically from the running `OneCommander.exe` process.
 - **PowerShell 7+ (`pwsh.exe`)** — Required to execute the `#PWSH` / `#PS7` scripts. Automatically checked and offered via `winget` when installing through `Run.bat` / `Install-PreReqs.ps1`.
 - **Windows Terminal (`wt.exe`)** — Recommended and required for `[GUI] - Open Any Shell In Terminal Here.ps1`. Also checked and offered via `winget` when installing through `Run.bat` / `Install-PreReqs.ps1`.
-- **FFmpeg (`ffmpeg.exe`)** *(Optional — required for the `Ffmpeg` category)* — Must be installed and available on your system `PATH` (for example, `winget install Gyan.FFmpeg`).
+- **CLI Tools (`adb`, `aapt2`, `ffmpeg`)** — Manual installation is **not** required. During setup, for all tools, if a tool is already detected on `PATH` it is skipped; otherwise it is automatically installed to `<OneCommander>\UserResources\KK\Tools` and that folder is added to your User `PATH`.
 - **Windows Clipboard History** *(Optional — required for `[GUI] - Rename Selected File With ClipBoard History Item.ps1`)* — Enable under **Settings > System > Clipboard > Clipboard history** (`Win + V`).
 
 ---
@@ -36,14 +36,16 @@ Files are split into two main folders during installation so only menu-facing ac
    - `Install-PreReqs.ps1` checks whether **Windows Terminal (`wt.exe`)** and **PowerShell 7+ (`pwsh.exe`)** are installed, prompts to install any missing prerequisites via `winget`, and then automatically invokes `Install.ps1`.
    - *(If you already have PowerShell 7+ and Windows Terminal installed, you can alternatively run `.\Install.ps1` directly.)*
 4. **Respond `Yes` when prompted `"Update Tool Utilities and Libraries Now? (Y/N)"`** on a first-time install:
-   - Invokes `OC\Update-Tools.ps1` to download helper tools and libraries into `<OneCommander>\UserResources\KK\Tools\` and adds that `Tools` directory to your User `PATH`:
-     - **ADB** (`adb.exe` and platform-tools DLLs — skipped if `adb` is already on `PATH`)
-     - **AAPT2** (`aapt2.exe` — skipped if `aapt2` is already on `PATH`)
-     - **Microsoft Windows SDK .NET Reference** (`Microsoft.Windows.SDK.NET.dll` and `WinRT.Runtime.dll`, required for WinRT APIs such as Windows Clipboard History)
+   - Invokes `OC\Update-Tools.ps1` (using `aria2c.exe` to accelerate downloads). **For all tools, if the tool is already detected on `PATH` it is skipped; otherwise it is installed to the `<OneCommander>\UserResources\KK\Tools` folder and that folder is added to your User `PATH`:**
+     - **ADB** (`adb.exe` and platform-tools DLLs — skipped if on `PATH`, otherwise installed to `KK\Tools`)
+     - **AAPT2** (`aapt2.exe` — skipped if on `PATH`, otherwise installed to `KK\Tools`)
+     - **FFmpeg** (`ffmpeg.exe`, `ffplay.exe`, `ffprobe.exe` — skipped if on `PATH`, otherwise installed to `KK\Tools`)
+     - **aria2** (`aria2c.exe` — multi-connection downloader installed to `KK\Tools` to speed up archive downloads)
+     - **Microsoft Windows SDK .NET Reference** (`Microsoft.Windows.SDK.NET.dll` and `WinRT.Runtime.dll` — WinRT interop assemblies installed to `KK\Tools` for features such as Windows Clipboard History)
 5. **What `Install.ps1` configures automatically**:
    - Stops any running `adb.exe` process to avoid file locks, deploys `KK\` → `<OneCommander>\UserResources\Scripts\KK` and `OC\` → `<OneCommander>\UserResources\KK`, and ensures `<OneCommander>\UserResources\KK\Export` exists.
-   - Creates or updates `<OneCommander>\Settings\OneCommanderProfile.ps1` to load custom directory variables from `Export\CusPSVars.xml` and dot-source `Invoke-SharedFunctions.ps1`, and links it into both your **Windows PowerShell 5.1** and **PowerShell 7+** `$PROFILE` files.
-   - Removes `-NoProfile` from `<OneCommander>\Settings\ScriptExecutors.json` so scripts launched from OneCommander load your PowerShell profile variables and shared functions.
+   - Creates or updates `<OneCommander>\Settings\OneCommanderProfile.ps1` to load custom directory variables from `Export\CusPSVars.xml`, and links it into both your **Windows PowerShell 5.1** and **PowerShell 7+** `$PROFILE` files.
+   - Removes `-NoProfile` from `<OneCommander>\Settings\ScriptExecutors.json` so scripts launched from OneCommander load your PowerShell profile variables.
 
 ### Updating
 
@@ -58,6 +60,7 @@ Files are split into two main folders during installation so only menu-facing ac
 
 | Category / Folder | Synopsis |
 | --- | --- |
+| `KK\AndroidADB` | Inspect installed Android apps (Third-Party and System) with common names and run batch ADB actions. |
 | `KK\Env Variables` | Inspect, append/prepend to, and deduplicate Windows User and System `PATH` environment variables. |
 | `KK\Ffmpeg` | Tabbed GUI converter for Music, Image, and Video files, plus subfolders of one-click presets. |
 | `KK\Ffmpeg\Audio` | One-click audio conversions (MP3 and FLAC) saved alongside the selected source files. |
@@ -66,7 +69,13 @@ Files are split into two main folders during installation so only menu-facing ac
 | `KK\File-Folder` | Dual-pane transfers/merging, Mark-of-the-Web internet unblocking, and clipboard-history file renaming. |
 | `KK\PowerShell` | Persistent custom PowerShell directory variables (`cd $MyDir`) and OneCommander environment diagnostics. |
 | `KK\Terminal` | Interactive `.bat`/`.cmd`/`.ps1` execution and a Windows Terminal profile launcher. |
-| `KK\AndroidADB` | Placeholder category folder; backend ADB device picker and APK app manager utilities live in `OC\`. |
+
+### `KK\AndroidADB`
+
+*Inspect installed Android applications (Third-Party and System) with human-readable app labels and perform batch ADB package actions.*
+
+- **`Get-AndroidInstalledAppsInfo.ps1`** — WinForms & `Out-GridView` utility that uses `adb.exe` and `aapt2.exe` to pull installed Third-Party and/or System packages from a connected Android device, resolve each package ID (e.g., `com.example.app`) to its human-readable common app name, and run batch actions on selected apps: **Uninstall**, **Save APKs to a selected folder**, **Clear Cache**, or **Clear Data**.
+- *(A shared WinForms ADB device serial / `IP:Port` selector helper is also included at `OC\SharedScripts\Get-ADBDevice.ps1`.)*
 
 ### `KK\Env Variables`
 
@@ -133,19 +142,11 @@ Files are split into two main folders during installation so only menu-facing ac
 - **`Execute PowerShell Script File In Interactive Shell Windows Terminal.ps1`** — Runs selected `.ps1` script(s) using `pwsh.exe -NoExit -File` so the PowerShell 7 session remains interactive after the script completes.
 - **`[GUI] - Open Any Shell In Terminal Here.ps1`** — Reads your Windows Terminal `settings.json`, displays installed shell profiles (PowerShell, CMD, WSL, Git Bash, etc.) in a GUI selector, and opens the chosen shell in Windows Terminal at OneCommander's active directory.
 
-### `KK\AndroidADB`
-
-*Android ADB integration (currently a placeholder folder in the `KK` menu while menu-facing wrappers are being rebuilt).*
-
-- While `KK\AndroidADB` currently has no menu wrapper scripts, the backend ADB utilities remain included in `OC\` and `Update-Tools.ps1`:
-  - **`OC\SharedScripts\Get-ADBDevice.ps1`** — Dark-themed WinForms picker returning the selected ADB device serial number or `IP:Port` from `adb devices`.
-  - **`OC\Get-AndroidInstalledAppsInfo.ps1`** — Uses `adb.exe` and `aapt2.exe` to pull installed Third-Party and/or System APKs, map package IDs to human-readable app labels, select apps in `Out-GridView`, and uninstall, save APKs, clear cache, or clear app data.
-
 ---
 
 ## Support
 
-- If you have questions or would like to contribute to this script pack, email **admin@kpcintegrations.com**.
+- If you have questions or would like to contribute to this script pack, email **kamekairos@gmail.com**.
 - Bug reports and feature requests can be posted on the OneCommander Google Group or opened as an issue in this repository.
 
 ## License
